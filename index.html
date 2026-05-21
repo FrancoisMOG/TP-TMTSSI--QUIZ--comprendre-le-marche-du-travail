@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz : Le Marché de l'Emploi en Technicien SSI</title>
+    <!-- Librairie jsPDF Standalone (Méthode robuste) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* --- RESET & BASE STYLES --- */
+        :root {
+            --primary-color: #1e3799; /* Bleu Industriel (Sécurité/SSI) */
+            --secondary-color: #0c2461;
+            --accent-color: #4a69bd;
+            --text-color: #e0e0e0;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --success-color: #27ae60;
+            --error-color: #c0392b;
+            --warning-color: #f39c12;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* --- LAYOUT & CONTAINERS --- */
+        .app-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 800px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+            position: relative;
+        }
+
+        header {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid var(--accent-color);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        main {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+            width: 100%;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- INTRO --- */
+        .intro-text {
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .input-group {
+            width: 100%;
+            max-width: 400px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        /* --- QUIZ --- */
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #eee;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            align-self: flex-start;
+            font-size: 0.9rem;
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            text-align: left;
+            width: 100%;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .option-btn {
+            background-color: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px 20px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: #f0f7ff;
+            transform: translateX(5px);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .option-label {
+            font-weight: bold;
+            margin-right: 10px;
+            color: var(--primary-color);
+            min-width: 25px;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success-color);
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error-color);
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .explanation-box {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            width: 100%;
+            border-left: 4px solid var(--accent-color);
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .explanation-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--secondary-color);
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px rgba(30, 55, 153, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: #0c2461;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* --- RESULTATS --- */
+        .score-display {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin: 10px 0;
+        }
+
+        .score-message {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .download-area {
+            background-color: #fff3cd;
+            border: 2px dashed var(--warning-color);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .download-title {
+            color: #856404;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .btn-download {
+            background-color: #c0392b;
+            color: white;
+            font-size: 1.1rem;
+            padding: 15px 30px;
+            width: 100%;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(192, 57, 43, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .btn-download:hover {
+            background-color: #a93226;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(192, 57, 43, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0); }
+        }
+
+        /* --- TOAST --- */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 2000;
+            font-size: 0.9rem;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.2rem; }
+            .question-text { font-size: 1.1rem; }
+            .option-btn { padding: 12px; font-size: 0.95rem; }
+            main { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Quiz : Le Marché de l'Emploi en Technicien SSI</h1>
+        <p>Cartographie du secteur, Cadre réglementaire et Insertion professionnelle</p>
+    </header>
+
+    <main>
+        <!-- SCREEN 1: INTRO -->
+        <section id="screen-intro" class="screen active">
+            <div class="intro-text">
+                <h3>Bienvenue</h3>
+                <p>Ce quiz évalue votre compréhension des enjeux du marché SSI, des obligations réglementaires et des compétences clés pour l'insertion professionnelle.</p>
+                <br>
+                <p>Veuillez entrer votre nom et prénom pour commencer.</p>
+            </div>
+            
+            <div class="input-group">
+                <label for="username">Nom & Prénom :</label>
+                <input type="text" id="username" placeholder="Ex: Jean Dupont" autocomplete="off">
+            </div>
+
+            <button class="btn btn-primary" id="btn-start">Commencer le Quiz</button>
+        </section>
+
+        <!-- SCREEN 2: QUIZ -->
+        <section id="screen-quiz" class="screen">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            
+            <div class="question-counter">Question <span id="current-q-num">1</span> / <span id="total-q-num">10</span></div>
+            
+            <div class="question-text" id="question-text"></div>
+
+            <div class="options-grid" id="options-container"></div>
+
+            <div class="explanation-box" id="explanation-box">
+                <div class="explanation-title">Analyse Métier :</div>
+                <div id="explanation-text"></div>
+            </div>
+
+            <button class="btn btn-primary" id="btn-next" style="margin-top: 20px; display: none;">Question Suivante</button>
+        </section>
+
+        <!-- SCREEN 3: RESULTS -->
+        <section id="screen-result" class="screen">
+            <h2>Résultat Final</h2>
+            <div class="score-display"><span id="final-score">0</span>/10</div>
+            <p class="score-message" id="score-message"></p>
+
+            <div class="download-area">
+                <span class="download-title">⚠ ÉLÉMENT DE PREUVE OBLIGATOIRE</span>
+                <p style="margin-bottom: 15px; font-size: 0.9rem; color: #555;">
+                    Ce document PDF atteste de la réalisation du quiz sur le marché du Technicien SSI. 
+                    Veuillez le télécharger et le conserver.
+                </p>
+                <button class="btn btn-download" id="btn-download">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:10px;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    TÉLÉCHARGER MON ATTESTATION (PDF)
+                </button>
+            </div>
+
+            <button class="btn btn-primary" id="btn-restart" style="margin-top: 20px; background-color: #7f8c8d;">Recommencer</button>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast">Message</div>
+
+<script>
+    // --- DATA (Basé sur le document fourni) ---
+    // Note: Toutes les bonnes réponses sont à l'index 0 (A) dans la source, la logique de mélange gérera le reste.
+    const quizData = [
+        {
+            question: "Pourquoi le marché de l'emploi pour les techniciens SSI est-il actuellement qualifié de secteur « en tension » ?",
+            options: [
+                "En raison des obligations réglementaires strictes et continues, de la digitalisation des systèmes (IP/Supervision) et des départs massifs à la retraite.",
+                "Parce que les centrales d'incendie subissent des hausses de tension électrique fréquentes.",
+                "Parce que le Code du travail interdit désormais l'embauche de techniciens sans diplôme universitaire de niveau Master.",
+                "Parce que les systèmes de sécurité incendie ne sont obligatoires que dans la région Île-de-France."
+            ],
+            correct: 0,
+            explanation: "Le secteur combine des obligations légales strictes (ERP, IGH), un vieillissement des installations et une numérisation forte, ce qui génère plus d'offres d'emploi que de candidats disponibles (pénurie de profils)."
+        },
+        {
+            question: "Dans l'environnement normatif du technicien SSI, quelle règle d'or régit son action quotidienne ?",
+            options: [
+                "La conformité réglementaire (normes NF S 61-9xx, règles APSAD) est aussi cruciale que l'expertise technique.",
+                "L'improvisation technique prime sur les textes réglementaires en cas de panne urgente.",
+                "Le technicien est libre de modifier le câblage d'une centrale sans en informer la commission de sécurité.",
+                "Seul le Code de l'environnement s'applique aux systèmes de détection d'incendie."
+            ],
+            correct: 0,
+            explanation: "Le SSI est un domaine ultra-réglementé. Le non-respect des règles APSAD (R4, R7, R17) ou des normes de sécurité peut engager la responsabilité juridique du technicien et de son entreprise en cas de sinistre."
+        },
+        {
+            question: "Quels sont les principaux types d'acteurs qui recrutent majoritairement des techniciens SSI selon le guide stratégique ?",
+            options: [
+                "Les entreprises spécialisées SSI (installateurs, mainteneurs certifiés APSAD) et les entreprises multi-techniques.",
+                "Exclusivement les compagnies d'assurance privées pour faire des audits de conformité.",
+                "Les agences de gardiennage et de sécurité humaine classique (agents de sécurité).",
+                "Les magasins de grande distribution pour vendre des extincteurs directement aux particuliers."
+            ],
+            correct: 0,
+            explanation: "Les principaux employeurs sont les PME/ETI spécialisées et certifiées APSAD ainsi que les grands groupes multi-techniques (Vinci, Bouygues Energies, Engie, Spie) qui gèrent des contrats de maintenance globaux."
+        },
+        {
+            question: "Quelle erreur critique fréquente est commise par les techniciens débutants sur le terrain lors d'un diagnostic ?",
+            options: [
+                "Intervenir physiquement sur l'installation sans lire les plans d'implantation et schémas électriques au préalable.",
+                "Rédiger un rapport de vérification détaillé avant d'avoir terminé la maintenance.",
+                "Demander de l'assistance au support technique du fabricant de la centrale incendie.",
+                "Utiliser un appareil de mesure électrique de type multimètre."
+            ],
+            correct: 0,
+            explanation: "Le guide stratégique rappelle qu'intervenir à l'aveugle entraîne des pertes de temps considérables et des erreurs critiques de diagnostic. L'analyse de l'architecture de l'information (plans, registre de sécurité) doit précéder l'action technique."
+        },
+        {
+            question: "Face au mythe selon lequel le métier est purement technique et sédentaire, quelle est la réalité du terrain pour un technicien de maintenance ?",
+            options: [
+                "Des déplacements quotidiens, un travail en totale autonomie et un contact client permanent.",
+                "Une activité de bureau consistant à surveiller des flux de données à distance sans bouger.",
+                "Un encadrement permanent par un ingénieur réseau sur chaque chantier.",
+                "L'absence totale de contraintes horaires ou d'astreintes professionnelles."
+            ],
+            correct: 0,
+            explanation: "Le technicien SSI est l'ambassadeur de son entreprise chez le client. C'est un métier grandement relationnel et organisationnel, nécessitant de l'autonomie et une gestion des contraintes horaires (interventions hors périodes d'ouverture en ERP)."
+        },
+        {
+            question: "Quelle affirmation résume la priorité des employeurs lors d'un recrutement dans le secteur du SSI ?",
+            options: [
+                "Les employeurs recrutent d'abord pour le comportement (soft skills), ensuite pour la technique.",
+                "La maîtrise théorique pure est le seul critère d'évaluation retenu par les recruteurs.",
+                "Les compétences relationnelles et le permis de conduire sont considérés comme secondaires.",
+                "Les entreprises préfèrent embaucher des profils qui improvisent plutôt que ceux qui suivent scrupuleusement les consignes."
+            ],
+            correct: 0,
+            explanation: "Le cours spécifie explicitement ce point : la technique s'apprend et se perfectionne en interne, mais le savoir-être (rigueur, ponctualité, sens du service client, gestion du stress) est un prérequis indispensable dès l'embauche."
+        },
+        {
+            question: "Parmi les compétences techniques recherchées, à quoi sert la maîtrise de la « Rédaction et Traçabilité » ?",
+            options: [
+                "À formaliser des rapports de maintenance clairs et à renseigner le registre de sécurité pour qu'ils soient exploitables juridiquement et par les commissions de sécurité.",
+                "À réécrire les notices d'utilisation des fabricants de centrales incendie.",
+                "À créer des campagnes de communication publicitaire pour l'entreprise.",
+                "À coder des logiciels internes de gestion des ressources humaines."
+            ],
+            correct: 0,
+            explanation: "Toute intervention doit laisser une trace écrite réglementaire. Un rapport imprécis ou mal rédigé peut faire perdre la certification APSAD à l'entreprise ou invalider la couverture d'assurance du client en cas de sinistre."
+        },
+        {
+            question: "Quel type de site client direct exige la présence ou le passage régulier de techniciens SSI spécialisés en raison de leur forte complexité et réglementation ?",
+            options: [
+                "Les Établissements Recevant du Public (ERP) de types hôpitaux ou centres commerciaux, et les Immeubles de Grande Hauteur (IGH).",
+                "Uniquement les habitations individuelles privées de moins de deux étages.",
+                "Les commerces de proximité n'accueillant aucun public.",
+                "Les espaces naturels ouverts dépourvus d'infrastructures bâties."
+            ],
+            correct: 0,
+            explanation: "Les infrastructures critiques comme les hôpitaux, les usines et les IGH ont l'obligation légale de maintenir leurs systèmes de sécurité incendie en parfait état de fonctionnement, ce qui engendre d'importants contrats de maintenance."
+        },
+        {
+            question: "Quelle compétence transversale est explicitement mentionnée comme indispensable pour pouvoir exercer les missions de technicien de maintenance SSI itinérant ?",
+            options: [
+                "Le Permis B (voiture) en cours de validité.",
+                "La maîtrise courante de trois langues étrangères.",
+                "Un diplôme d'ingénieur en génie civil.",
+                "L'aptitude à programmer des intelligences artificielles."
+            ],
+            correct: 0,
+            explanation: "Le poste de technicien itinérant implique des déplacements quotidiens sur plusieurs sites clients régionaux avec un véhicule de service fourni par l'entreprise. Le permis B est donc une condition obligatoire d'embauche."
+        },
+        {
+            question: "Comment un candidat stagiaire ou titulaire d'un Titre Professionnel SSI doit-il valoriser sa formation lors d'un entretien ?",
+            options: [
+                "En s'appuyant sur les heures de pratique réelles, le câblage de centrales types 1 à 4, et les diagnostics de pannes effectués en atelier comme une expérience opérationnelle.",
+                "En affirmant qu'il connaît la théorie et qu'il n'a donc pas besoin d'apprendre les procédures spécifiques de l'entreprise.",
+                "En minimisant ses compétences techniques pour ne pas paraître trop ambitieux devant le recruteur.",
+                "En orientant l'entretien exclusivement sur ses prétentions salariales dès la première minute."
+            ],
+            correct: 0,
+            explanation: "Le candidat doit utiliser la méthode de la 'pyramide des preuves' en transformant ses heures de formation pratique en compétences directement exploitables par l'employeur, rassurant ainsi le recruteur sur son autonomie future."
+        }
+    ];
+
+    // --- STATE VARIABLES ---
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userName = "";
+    let isAnswered = false;
+    let currentCorrectIndex = 0;
+
+    // --- DOM ELEMENTS ---
+    const screens = {
+        intro: document.getElementById('screen-intro'),
+        quiz: document.getElementById('screen-quiz'),
+        result: document.getElementById('screen-result')
+    };
+
+    const ui = {
+        usernameInput: document.getElementById('username'),
+        btnStart: document.getElementById('btn-start'),
+        questionText: document.getElementById('question-text'),
+        optionsContainer: document.getElementById('options-container'),
+        currentQNum: document.getElementById('current-q-num'),
+        totalQNum: document.getElementById('total-q-num'),
+        progressBar: document.getElementById('progress-bar'),
+        explanationBox: document.getElementById('explanation-box'),
+        explanationText: document.getElementById('explanation-text'),
+        btnNext: document.getElementById('btn-next'),
+        finalScore: document.getElementById('final-score'),
+        scoreMessage: document.getElementById('score-message'),
+        btnDownload: document.getElementById('btn-download'),
+        btnRestart: document.getElementById('btn-restart'),
+        toast: document.getElementById('toast')
+    };
+
+    // --- UTILS ---
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function switchScreen(screenName) {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[screenName].classList.add('active');
+    }
+
+    function showToast(message) {
+        ui.toast.textContent = message;
+        ui.toast.classList.add('show');
+        setTimeout(() => ui.toast.classList.remove('show'), 3000);
+    }
+
+    // --- GAME LOGIC ---
+    ui.totalQNum.textContent = quizData.length;
+
+    ui.btnStart.addEventListener('click', () => {
+        const name = ui.usernameInput.value.trim();
+        if (name.length < 2) {
+            showToast("Veuillez entrer un nom valide.");
+            return;
+        }
+        userName = name;
+        switchScreen('quiz');
+        loadQuestion();
+    });
+
+    function loadQuestion() {
+        isAnswered = false;
+        const data = quizData[currentQuestionIndex];
+        let currentOptions = [...data.options];
+        currentOptions = shuffleArray(currentOptions);
+        
+        // Retrouver l'index de la bonne réponse après mélange
+        const correctAnswerText = data.options[data.correct];
+        currentCorrectIndex = currentOptions.indexOf(correctAnswerText);
+        
+        ui.currentQNum.textContent = currentQuestionIndex + 1;
+        ui.progressBar.style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+        ui.questionText.textContent = data.question;
+        ui.explanationBox.style.display = 'none';
+        ui.btnNext.style.display = 'none';
+        
+        ui.optionsContainer.innerHTML = '';
+        currentOptions.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="option-label">${String.fromCharCode(65 + index)})</span> ${opt}`;
+            btn.addEventListener('click', () => handleAnswer(index, btn));
+            ui.optionsContainer.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(selectedIndex, btnElement) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const buttons = ui.optionsContainer.querySelectorAll('.option-btn');
+        
+        if (selectedIndex === currentCorrectIndex) {
+            btnElement.classList.add('correct');
+            score++;
+            showToast("Bonne réponse !");
+        } else {
+            btnElement.classList.add('wrong');
+            buttons[currentCorrectIndex].classList.add('correct');
+            showToast("Mauvaise réponse...");
+        }
+
+        buttons.forEach(b => b.disabled = true);
+        ui.explanationText.textContent = quizData[currentQuestionIndex].explanation;
+        ui.explanationBox.style.display = 'block';
+        ui.btnNext.style.display = 'inline-block';
+    }
+
+    ui.btnNext.addEventListener('click', () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    });
+
+    function showResults() {
+        switchScreen('result');
+        ui.finalScore.textContent = score;
+        ui.progressBar.style.width = '100%';
+
+        let msg = "";
+        if (score === 10) msg = "Excellent ! Vous maîtrisez parfaitement le marché du technicien SSI.";
+        else if (score >= 8) msg = "Très bon résultat. Compréhension solide des enjeux sectoriels.";
+        else if (score >= 5) msg = "Résultat satisfaisant, mais quelques révisions sont nécessaires.";
+        else msg = "Formation insuffisante. Veuillez relire le document attentivement.";
+
+        ui.scoreMessage.textContent = msg;
+    }
+
+    // --- PDF GENERATION (MÉTHODE DIRECTE) ---
+    ui.btnDownload.addEventListener('click', () => {
+        // Vérification librairie
+        if (!window.jspdf) {
+            alert("Erreur : La librairie PDF n'est pas chargée.");
+            return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        const dateStr = new Date().toLocaleDateString('fr-FR');
+        const timeStr = new Date().toLocaleTimeString('fr-FR');
+        const fileName = `Attestation_Marche_SSI_${userName.replace(/\s+/g, '_')}.pdf`;
+
+        // 1. Titre
+        doc.setFontSize(22);
+        doc.setTextColor(30, 55, 153); // Couleur Bleu Industriel
+        doc.text("ATTESTATION DE RÉALISATION", 105, 20, { align: "center" });
+
+        // 2. Thème
+        doc.setFontSize(14);
+        doc.setTextColor(60, 60, 60);
+        doc.text("Thème : Le Marché de l'Emploi en Technicien SSI", 105, 30, { align: "center" });
+
+        // 3. Ligne séparation
+        doc.setDrawColor(200, 200, 200);
+        doc.line(20, 40, 190, 40);
+
+        // 4. Infos Stagiaire
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Nom du stagiaire : ${userName.toUpperCase()}`, 20, 60);
+        doc.text(`Date de réalisation : ${dateStr} à ${timeStr}`, 20, 70);
+
+        // 5. Boîte Score
+        doc.setDrawColor(30, 55, 153);
+        doc.setFillColor(240, 247, 255);
+        doc.rect(20, 90, 170, 40, 'FD');
+
+        doc.setFontSize(12);
+        doc.setTextColor(100, 100, 100);
+        doc.text("RÉSULTAT AU QUIZ", 105, 105, { align: "center" });
+
+        doc.setFontSize(32);
+        doc.setTextColor(30, 55, 153);
+        doc.text(`${score} / 10`, 105, 130, { align: "center" });
+
+        // 6. Footer
+        doc.setFontSize(10);
+        doc.setTextColor(150, 150, 150);
+        doc.text("Document généré automatiquement via la plateforme de formation.", 105, 280, { align: "center" });
+
+        // 7. Sauvegarde
+        try {
+            doc.save(fileName);
+            showToast("PDF téléchargé avec succès !");
+        } catch (error) {
+            console.error(error);
+            alert("Erreur lors du téléchargement.");
+        }
+    });
+
+    ui.btnRestart.addEventListener('click', () => {
+        currentQuestionIndex = 0;
+        score = 0;
+        switchScreen('intro');
+    });
+
+</script>
+</body>
+</html>
